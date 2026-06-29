@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coin Ledger</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --paper:#F1E8D2;
+  --paper-deep:#E6D9B8;
+  --paper-card:#FBF4E4;
+  --ink:#2A2118;
+  --ink-soft:#6B5D4A;
+  --line:#C9B888;
+  --brass:#B3852E;
+  --brass-deep:#86611E;
+  --sterling:#74828F;
+  --sterling-deep:#52606C;
+  --wine:#7A3030;
+  --green:#3F6B3A;
+  --amber:#9C6B1F;
+  --shadow:0 2px 10px rgba(42,33,24,0.12);
+  --radius:14px;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  font-family:'Inter',sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap{max-width:1080px; margin:0 auto; padding:18px 16px 80px;}
+.serif{font-family:'Fraunces',serif;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+a{color:inherit;}
+
+/* ---------- header ---------- */
+.app-header{display:flex; align-items:flex-end; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.app-title{font-family:'Fraunces',serif; font-weight:700; font-size:30px; margin:0; display:flex; align-items:center; gap:10px;}
+.app-title .coin-mark{display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:repeating-conic-gradient(var(--brass) 0deg 5deg, var(--brass-deep) 5deg 10deg); position:relative; flex:none;}
+.app-title .coin-mark span{position:absolute; inset:4px; border-radius:50%; background:var(--paper-card); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;}
+.app-sub{margin:2px 0 0; font-size:13px; color:var(--ink-soft);}
+
+.reeded{height:8px; background:repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px); opacity:.16; margin:14px 0 16px; border-radius:4px;}
+
+/* ---------- ticker ---------- */
+.ticker{display:flex; flex-wrap:wrap; gap:20px; align-items:center; background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius); padding:14px 18px; box-shadow:var(--shadow);}
+.ticker-item{display:flex; align-items:baseline; gap:8px;}
+.ticker-metal{font-family:'Fraunces',serif; font-weight:700; font-size:14px; min-width:46px;}
+.ticker-metal.gold{color:var(--brass-deep);}
+.ticker-metal.silver{color:var(--sterling-deep);}
+.ticker-price{font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:600;}
+.ticker-unit{font-size:11px; color:var(--ink-soft);}
+.ticker-status{font-size:11px; color:var(--ink-soft); flex-basis:100%;}
+.ticker-actions{margin-left:auto; display:flex; gap:8px; align-items:center;}
+.btn-ghost{background:transparent; border:1px solid var(--line); border-radius:8px; padding:7px 11px; font-family:'Inter'; font-size:13px; cursor:pointer; color:var(--ink);}
+.btn-ghost:hover{background:var(--paper-deep);}
+.btn-primary{background:var(--ink); color:var(--paper-card); border:none; border-radius:8px; padding:9px 16px; font-weight:600; cursor:pointer; font-family:'Inter'; font-size:13.5px;}
+.btn-primary:hover{background:#1a140d;}
+.btn-danger{background:transparent; border:1px solid var(--wine); color:var(--wine); border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; font-family:'Inter'; font-size:13px;}
+
+.settings-panel{display:none; margin-top:12px; background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); font-size:13px;}
+.settings-panel.open{display:block;}
+.settings-row{display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:8px;}
+.settings-row label{font-size:12px; color:var(--ink-soft); display:flex; flex-direction:column; gap:4px;}
+.settings-note{color:var(--ink-soft); font-size:12px; margin-top:8px; line-height:1.5;}
+
+/* ---------- quicklinks ---------- */
+.quicklinks{display:flex; gap:12px; margin:16px 0 4px; flex-wrap:wrap; align-items:center;}
+.medal-link{display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--ink); background:var(--paper-card); border:1px solid var(--line); border-radius:999px; padding:5px 14px 5px 5px; box-shadow:var(--shadow);}
+.medal-link:hover{background:var(--paper-deep);}
+.medal-badge{width:28px; height:28px; border-radius:50%; background:repeating-conic-gradient(var(--brass) 0deg 6deg, var(--brass-deep) 6deg 12deg); display:flex; align-items:center; justify-content:center; flex:none;}
+.medal-badge span{width:19px; height:19px; border-radius:50%; background:var(--paper-card); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:11px;}
+.medal-link .label{font-size:13px; font-weight:600;}
+.medal-link.add{background:var(--ink); color:var(--paper-card); border-color:var(--ink); cursor:pointer;}
+.medal-link.add .medal-badge{background:var(--paper-card);}
+.medal-link.add .medal-badge span{background:var(--ink); color:var(--paper-card);}
+.medal-link.wishlist-add{background:var(--wine); color:var(--paper-card); border-color:var(--wine); cursor:pointer;}
+.medal-link.wishlist-add .medal-badge{background:var(--paper-card);}
+.medal-link.wishlist-add .medal-badge span{background:var(--wine); color:var(--paper-card);}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex; gap:4px; margin:20px 0 14px; border-bottom:1px solid var(--line); flex-wrap:wrap;}
+.tab-btn{font-family:'Inter'; font-weight:600; font-size:14px; padding:9px 14px; background:none; border:none; cursor:pointer; color:var(--ink-soft); border-bottom:3px solid transparent;}
+.tab-btn.active{color:var(--ink); border-bottom-color:var(--brass);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px;}
+input[type=text],input[type=number],input[type=date],input[type=url],select,textarea{
+  font-family:'Inter'; border:1px solid var(--line); border-radius:8px; padding:9px 11px;
+  background:var(--paper-card); color:var(--ink); font-size:14px; width:100%;
+}
+.search-input{max-width:280px;}
+textarea{resize:vertical; min-height:54px;}
+
+/* ---------- grid + cards ---------- */
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px;}
+.empty-state{padding:36px 18px; text-align:center; color:var(--ink-soft); border:1px dashed var(--line); border-radius:var(--radius); background:var(--paper-card);}
+.empty-state strong{display:block; color:var(--ink); font-family:'Fraunces',serif; font-size:16px; margin-bottom:4px;}
+
+.coin-card{background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); display:flex; gap:13px; position:relative;}
+.coin-card.gold{--m1:var(--brass); --m2:var(--brass-deep);}
+.coin-card.silver{--m1:var(--sterling); --m2:var(--sterling-deep);}
+.medallion{width:72px; height:72px; position:relative; flex:none;}
+.medallion .rim{position:absolute; inset:0; border-radius:50%; background:repeating-conic-gradient(var(--m1) 0deg 4deg, var(--m2) 4deg 8deg);}
+.medallion .face{position:absolute; inset:6px; border-radius:50%; background:var(--paper-deep) center/cover no-repeat; border:2px solid var(--paper-card); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; color:var(--ink-soft); font-size:17px;}
+.coin-body{flex:1; min-width:0; padding-right:46px;}
+.coin-tag{display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.4px; text-transform:uppercase; padding:2px 7px; border-radius:5px; margin-bottom:5px;}
+.coin-card.gold .coin-tag{background:rgba(179,133,46,.16); color:var(--brass-deep);}
+.coin-card.silver .coin-tag{background:rgba(116,130,143,.2); color:var(--sterling-deep);}
+.coin-title{font-family:'Fraunces',serif; font-size:16.5px; font-weight:700; margin:0 0 2px; line-height:1.25; word-break:break-word;}
+.coin-sub{font-size:11.5px; color:var(--ink-soft); margin-bottom:8px;}
+.coin-prices{display:flex; gap:16px; font-family:'IBM Plex Mono',monospace; font-size:13px; margin-bottom:7px;}
+.coin-prices div span{display:block; font-size:9.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.3px;}
+.coin-premium{font-size:10.5px; font-weight:600; padding:2px 8px; border-radius:5px; display:inline-block;}
+.prem-good{background:rgba(63,107,58,.15); color:var(--green);}
+.prem-ok{background:rgba(156,107,31,.15); color:var(--amber);}
+.prem-high{background:rgba(122,48,48,.15); color:var(--wine);}
+.prem-na{background:rgba(0,0,0,.05); color:var(--ink-soft);}
+.coin-actions{position:absolute; top:12px; right:12px; display:flex; flex-direction:column; gap:4px;}
+.icon-btn{background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:13px; text-decoration:underline; font-family:'Inter';}
+.icon-btn:hover{color:var(--ink);}
+.coin-notes{font-size:12px; color:var(--ink-soft); margin-top:6px; font-style:italic;}
+
+/* ---------- averages ---------- */
+.stats-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;}
+.stat-box{background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow);}
+.stat-box .label{font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--ink-soft);}
+.stat-box .value{font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; margin-top:4px;}
+table.avg-table{width:100%; border-collapse:collapse; background:var(--paper-card); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);}
+table.avg-table th,table.avg-table td{padding:10px 12px; text-align:left; font-size:13px; border-bottom:1px solid var(--line);}
+table.avg-table th{font-family:'Inter'; font-weight:600; color:var(--ink-soft); font-size:11.5px; text-transform:uppercase; letter-spacing:.3px;}
+table.avg-table td.num{font-family:'IBM Plex Mono',monospace;}
+table.avg-table tr:last-child td{border-bottom:none;}
+
+/* ---------- modal ---------- */
+.modal-overlay{position:fixed; inset:0; background:rgba(42,33,24,.52); display:flex; align-items:center; justify-content:center; padding:14px; z-index:50;}
+.modal{background:var(--paper-card); border-radius:var(--radius); padding:22px; width:100%; max-width:480px; max-height:92vh; overflow:auto; box-shadow:0 10px 40px rgba(0,0,0,.32);}
+.modal h2{font-family:'Fraunces',serif; margin-top:0; margin-bottom:14px; font-size:21px;}
+.form-row{margin-bottom:13px; display:flex; flex-direction:column; gap:5px;}
+.form-row label{font-size:12px; font-weight:600; color:var(--ink-soft);}
+.form-grid-2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.chip-row{display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;}
+.chip{font-size:11px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--paper); cursor:pointer; font-family:'Inter';}
+.chip-removable{font-size:11px; padding:4px 6px 4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--paper); display:inline-flex; align-items:center; gap:7px; font-family:'Inter';}
+.chip-remove{cursor:pointer; color:var(--wine); font-weight:700; line-height:1;}
+.chip-remove:hover{opacity:.7;}
+.chip:hover{background:var(--paper-deep);}
+.modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:18px;}
+.photo-preview{width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--line); background:var(--paper-deep);}
+.photo-row{display:flex; align-items:center; gap:12px;}
+.hint{font-size:11px; color:var(--ink-soft);}
+
+/* ---------- toast ---------- */
+#toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--paper-card); padding:10px 18px; border-radius:8px; font-size:13px; opacity:0; transition:all .25s ease; pointer-events:none; z-index:60;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+@media (max-width:520px){
+  .app-title{font-size:24px;}
+  .coin-card{padding:14px;}
+  .modal{padding:18px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="app-header">
+    <div>
+      <h1 class="app-title"><span class="coin-mark"><span>Ag</span></span> Coin Ledger</h1>
+      <p class="app-sub">Your silver &amp; gold collection ledger</p>
+    </div>
+    <button class="btn-ghost" id="settingsToggle">⚙ Settings</button>
+  </div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-row">
+      <label>Currency symbol
+        <select id="currencySymbol">
+          <option value="£">£ GBP</option>
+          <option value="$">$ USD</option>
+          <option value="€">€ EUR</option>
+          <option value="A$">A$ AUD</option>
+          <option value="C$">C$ CAD</option>
+        </select>
+      </label>
+      <label>USD → your currency rate
+        <input type="number" step="0.0001" id="fxRate" style="width:110px;">
+      </label>
+      <button class="btn-ghost" id="saveSettings">Save</button>
+    </div>
+    <div class="settings-row">
+      <button class="btn-ghost" id="exportBtn">⤓ Export backup (JSON)</button>
+      <label style="cursor:pointer;">
+        <span class="btn-ghost" style="display:inline-block;">⤒ Import backup</span>
+        <input type="file" id="importFile" accept="application/json" style="display:none;">
+      </label>
+    </div>
+    <div class="settings-row" style="display:block;">
+      <label style="margin-bottom:6px; display:block;">Appearance</label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="btn-ghost" data-preset="parchment">Parchment</button>
+        <button class="btn-ghost" data-preset="midnight">Midnight vault</button>
+        <button class="btn-ghost" data-preset="sterling">Sterling cool</button>
+        <button class="btn-ghost" id="resetTheme">Reset to default</button>
+      </div>
+      <div style="display:flex; gap:16px; flex-wrap:wrap;">
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--ink-soft);">Background<input type="color" id="themePaper"></label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--ink-soft);">Text<input type="color" id="themeInk"></label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--ink-soft);">Gold accent<input type="color" id="themeBrass"></label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--ink-soft);">Silver accent<input type="color" id="themeSterling"></label>
+        <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--ink-soft);">Highlight<input type="color" id="themeWine"></label>
+      </div>
+      <p class="hint" style="margin-top:8px;">Pick a preset or set your own — changes apply and save instantly. "Reset to default" goes back to the original parchment look.</p>
+    </div>
+    <div class="settings-row" style="display:block;">
+      <label style="margin-bottom:6px; display:block;">Quicklinks (the buttons under the price ticker)</label>
+      <div id="quicklinksManager" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <input type="text" id="newLinkLabel" placeholder="Name e.g. Vinted" style="max-width:140px;">
+        <input type="url" id="newLinkUrl" placeholder="https://…" style="max-width:220px;">
+        <button class="btn-ghost" id="addLinkBtn">+ Add link</button>
+      </div>
+    </div>
+    <div class="settings-row" style="display:block;">
+      <label style="margin-bottom:6px; display:block;">Quick sources (the buttons you tap when adding a coin)</label>
+      <div class="chip-row" id="sourceManagerChips"></div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <input type="text" id="newSourceInput" placeholder="e.g. Vinted" style="max-width:200px;">
+        <button class="btn-ghost" id="addSourceBtn">+ Add</button>
+      </div>
+    </div>
+    <p class="settings-note">Spot prices are fetched in USD per troy oz from a live market feed (needs an internet connection — everything else works fine offline), then converted into your chosen currency above using the rate you set — the raw USD figure is noted in the status line underneath for reference, since the rate isn't pulled live and can drift. Your collection is saved locally in this browser, on this device — it's tied to this file, so keep opening it from the same place. Use Export/Import to back it up or move it to another browser or device.</p>
+  </div>
+
+  <div class="reeded"></div>
+
+  <div class="ticker">
+    <div class="ticker-item">
+      <span class="ticker-metal gold">Gold</span>
+      <span class="ticker-price mono" id="goldPrice">—</span>
+      <span class="ticker-unit" id="goldUnit">USD/oz</span>
+    </div>
+    <div class="ticker-item">
+      <span class="ticker-metal silver">Silver</span>
+      <span class="ticker-price mono" id="silverPrice">—</span>
+      <span class="ticker-unit" id="silverUnit">USD/oz</span>
+    </div>
+    <div class="ticker-actions">
+      <button class="btn-ghost" id="refreshSpot">⟲ Refresh</button>
+    </div>
+    <div class="ticker-status" id="tickerStatus">Loading market prices…</div>
+  </div>
+
+  <div class="quicklinks">
+    <span id="quicklinksContainer"></span>
+    <span class="medal-link add" id="openAddCoin">
+      <span class="medal-badge"><span>+</span></span>
+      <span class="label">Add coin</span>
+    </span>
+    <span class="medal-link wishlist-add" id="openAddWish">
+      <span class="medal-badge"><span>+</span></span>
+      <span class="label">Add to wishlist</span>
+    </span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="collection">Collection</button>
+    <button class="tab-btn" data-tab="wishlist">Wishlist</button>
+    <button class="tab-btn" data-tab="averages">Averages &amp; totals</button>
+  </div>
+
+  <!-- COLLECTION -->
+  <div class="tab-panel active" id="panel-collection">
+    <div class="toolbar">
+      <input type="text" class="search-input" id="collectionSearch" placeholder="Search country, title, source, year…">
+    </div>
+    <div class="grid" id="collectionGrid"></div>
+  </div>
+
+  <!-- WISHLIST -->
+  <div class="tab-panel" id="panel-wishlist">
+    <div class="toolbar">
+      <input type="text" class="search-input" id="wishlistSearch" placeholder="Search wishlist…">
+    </div>
+    <div class="grid" id="wishlistGrid"></div>
+  </div>
+
+  <!-- AVERAGES -->
+  <div class="tab-panel" id="panel-averages">
+    <div class="stats-row" id="statsRow"></div>
+    <div style="overflow-x:auto;">
+      <table class="avg-table" id="avgTable">
+        <thead>
+          <tr>
+            <th>Type</th><th>Qty</th><th>Avg gross</th><th>Avg net</th><th>Total net spent</th><th>Avg premium</th>
+          </tr>
+        </thead>
+        <tbody id="avgTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div id="modalRoot"></div>
+<div id="toast"></div>
+
+<script>
+/* ================= STORAGE HELPERS =================
+   Self-contained version: uses the browser's own localStorage instead of
+   Claude's artifact storage, so this file works completely on its own —
+   no account, no internet, no Claude needed for saving data.
+   Keys are prefixed so this app never collides with any other local
+   HTML file/app that might also use localStorage on this device. */
+const STORAGE_PREFIX = 'hoard_v1_';
+async function storageGet(key, fallback){
+  try{
+    const raw = localStorage.getItem(STORAGE_PREFIX + key);
+    return raw ? JSON.parse(raw) : fallback;
+  }catch(e){ return fallback; }
+}
+async function storageSet(key, value){
+  try{
+    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+    return true;
+  }catch(e){ console.error('storage set failed', e); return false; }
+}
+
+/* ================= STATE ================= */
+let collection = [];
+let wishlist = [];
+let spot = { gold:null, silver:null, timestamp:null, currency:'£', fx:0.79 };
+
+const FRACTIONS = [
+  {value:"1", label:"1 oz"},
+  {value:"0.5", label:"1/2 oz"},
+  {value:"0.25", label:"1/4 oz"},
+  {value:"0.1", label:"1/10 oz"},
+  {value:"0.05", label:"1/20 oz"},
+  {value:"2", label:"2 oz"},
+  {value:"5", label:"5 oz"},
+  {value:"10", label:"10 oz"},
+  {value:"32.1507", label:"1 kg"},
+  {value:"custom", label:"Custom (enter oz)"}
+];
+const COUNTRY_SUGGESTIONS = [
+  "Britain – Britannia","Britain – Sovereign","Australia – Kangaroo","Australia – Kookaburra",
+  "South Africa – Krugerrand","USA – Eagle","Canada – Maple Leaf","Austria – Philharmonic",
+  "China – Panda","Mexico – Libertad"
+];
+const DEFAULT_SOURCE_CHIPS = ["Atkinsons Bullion","Chards","Vinted","Royal Mint","eBay","Local dealer","Other"];
+let sourceChips = DEFAULT_SOURCE_CHIPS.slice();
+const DEFAULT_QUICKLINKS = [
+  {label:'Atkinsons', url:'https://www.atkinsonsbullion.com'},
+  {label:'Chards', url:'https://www.chards.co.uk'}
+];
+let quicklinks = DEFAULT_QUICKLINKS.map(x=>Object.assign({},x));
+
+function uid(){
+  return (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('id-'+Date.now()+'-'+Math.random().toString(16).slice(2));
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function fractionLabel(val){
+  const f = FRACTIONS.find(x=>x.value===String(val));
+  if(f && f.value!=='custom') return f.label;
+  const n = parseFloat(val);
+  return isNaN(n) ? (val+' oz') : (n+' oz');
+}
+
+/* ================= SPOT PRICE FETCH ================= */
+async function fetchSpot(){
+  document.getElementById('tickerStatus').textContent = 'Checking the market…';
+  let gold=null, silver=null, ok=false;
+  try{
+    const [gRes, sRes] = await Promise.allSettled([
+      fetch('https://api.gold-api.com/price/XAU').then(r=>r.json()),
+      fetch('https://api.gold-api.com/price/XAG').then(r=>r.json())
+    ]);
+    if(gRes.status==='fulfilled'){
+      const d = gRes.value;
+      gold = d.price ?? d.rate ?? d.value ?? null;
+    }
+    if(sRes.status==='fulfilled'){
+      const d = sRes.value;
+      silver = d.price ?? d.rate ?? d.value ?? null;
+    }
+    ok = (gold!==null || silver!==null);
+  }catch(e){ ok=false; }
+
+  if(ok){
+    spot.gold = gold ?? spot.gold;
+    spot.silver = silver ?? spot.silver;
+    spot.timestamp = Date.now();
+    await storageSet('spot-prices', spot);
+    document.getElementById('tickerStatus').textContent = statusLine('Live · updated ' + new Date(spot.timestamp).toLocaleTimeString());
+  }else{
+    if(spot.timestamp){
+      document.getElementById('tickerStatus').textContent = statusLine("Couldn't reach the live feed — showing last known prices from " + new Date(spot.timestamp).toLocaleString() + '.');
+    }else{
+      document.getElementById('tickerStatus').textContent = "Couldn't reach the live feed. Your browser/network may be blocking it — you can keep going and refresh later.";
+    }
+  }
+  renderTicker();
+  renderCollection();
+  renderAverages();
+}
+function statusLine(base){
+  if(spot.currency==='$' || (!spot.gold && !spot.silver)) return base;
+  const g = spot.gold ? '$'+spot.gold.toFixed(2) : '—';
+  const s = spot.silver ? '$'+spot.silver.toFixed(2) : '—';
+  return base + ' · raw USD: ' + g + ' gold, ' + s + ' silver (converted below at your saved rate)';
+}
+function renderTicker(){
+  const fx = spot.fx || 1;
+  const goldDisp = spot.gold!=null ? spot.gold*fx : null;
+  const silverDisp = spot.silver!=null ? spot.silver*fx : null;
+  document.getElementById('goldPrice').textContent = goldDisp!=null ? goldDisp.toFixed(2) : '—';
+  document.getElementById('silverPrice').textContent = silverDisp!=null ? silverDisp.toFixed(2) : '—';
+  document.getElementById('goldUnit').textContent = spot.currency + '/oz';
+  document.getElementById('silverUnit').textContent = spot.currency + '/oz';
+}
+
+/* ================= IMAGE COMPRESSION ================= */
+function compressImage(file, maxDim=220, quality=0.6){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = e=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w=img.width, h=img.height;
+        if(w>h){ if(w>maxDim){ h=Math.round(h*maxDim/w); w=maxDim; } }
+        else { if(h>maxDim){ w=Math.round(w*maxDim/h); h=maxDim; } }
+        const canvas = document.createElement('canvas');
+        canvas.width=w; canvas.height=h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ================= MELT VALUE / PREMIUM ================= */
+function meltValue(metal, oz){
+  const usd = metal==='gold' ? spot.gold : spot.silver;
+  if(!usd || !oz) return null;
+  return usd * oz * (spot.fx || 1);
+}
+function premiumInfo(coin){
+  const mv = meltValue(coin.metal, parseFloat(coin.oz));
+  if(mv===null || !coin.net) return {label:'Spot unavailable', cls:'prem-na'};
+  const pct = ((coin.net / mv) - 1) * 100;
+  let cls = 'prem-good';
+  if(pct>20) cls='prem-high'; else if(pct>8) cls='prem-ok';
+  const sign = pct>=0 ? '+' : '';
+  return {label: sign+pct.toFixed(1)+'% over melt', cls};
+}
+
+/* ================= RENDER: COLLECTION ================= */
+function renderCollection(){
+  const grid = document.getElementById('collectionGrid');
+  const q = (document.getElementById('collectionSearch').value||'').toLowerCase();
+  const items = collection.filter(c=>{
+    if(!q) return true;
+    return [c.title,c.source,c.year,c.notes].join(' ').toLowerCase().includes(q);
+  }).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+
+  if(items.length===0){
+    grid.innerHTML = '<div class="empty-state"><strong>No coins yet</strong>Tap "Add coin" above to log your first piece.</div>';
+    return;
+  }
+  grid.innerHTML = items.map(c=>{
+    const prem = premiumInfo(c);
+    const initials = (c.title||(c.metal==='gold'?'Au':'Ag')).trim().slice(0,2).toUpperCase();
+    return `
+    <div class="coin-card ${c.metal}" data-id="${c.id}">
+      <div class="medallion">
+        <div class="rim"></div>
+        <div class="face" style="${c.image?`background-image:url('${c.image}')`:''}">${c.image?'':initials}</div>
+      </div>
+      <div class="coin-body">
+        <span class="coin-tag">${c.metal==='gold'?'Au':'Ag'} · ${fractionLabel(c.oz)}</span>
+        <h3 class="coin-title">${escapeHtml(c.title||'Untitled coin')}</h3>
+        <div class="coin-sub">${c.year||'Year unknown'} · ${escapeHtml(c.source||'Source not noted')}</div>
+        <div class="coin-prices">
+          <div><span>Gross</span><strong>${spot.currency}${num(c.gross)}</strong></div>
+          <div><span>Net</span><strong>${spot.currency}${num(c.net)}</strong></div>
+        </div>
+        <span class="coin-premium ${prem.cls}">${prem.label}</span>
+        ${c.notes?`<div class="coin-notes">${escapeHtml(c.notes)}</div>`:''}
+      </div>
+      <div class="coin-actions">
+        <button class="icon-btn" data-action="edit-coin" data-id="${c.id}">Edit</button>
+        <button class="icon-btn" data-action="delete-coin" data-id="${c.id}">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= RENDER: WISHLIST ================= */
+function renderWishlist(){
+  const grid = document.getElementById('wishlistGrid');
+  const q = (document.getElementById('wishlistSearch').value||'').toLowerCase();
+  const items = wishlist.filter(w=>{
+    if(!q) return true;
+    return [w.title,w.source,w.year,w.notes].join(' ').toLowerCase().includes(q);
+  }).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+
+  if(items.length===0){
+    grid.innerHTML = '<div class="empty-state"><strong>Wishlist is empty</strong>Add coins you\'re hunting for and their target price.</div>';
+    return;
+  }
+  grid.innerHTML = items.map(w=>{
+    const initials = (w.title||(w.metal==='gold'?'Au':'Ag')).trim().slice(0,2).toUpperCase();
+    return `
+    <div class="coin-card ${w.metal}" data-id="${w.id}">
+      <div class="medallion">
+        <div class="rim"></div>
+        <div class="face" style="${w.image?`background-image:url('${w.image}')`:''}">${w.image?'':initials}</div>
+      </div>
+      <div class="coin-body">
+        <span class="coin-tag">${w.metal==='gold'?'Au':'Ag'} · ${fractionLabel(w.oz)}</span>
+        <h3 class="coin-title">${escapeHtml(w.title||'Untitled')}</h3>
+        <div class="coin-sub">${w.year||'Any year'} · ${escapeHtml(w.source||'No source noted')}</div>
+        <div class="coin-prices">
+          <div><span>Target price</span><strong>${spot.currency}${num(w.target)}</strong></div>
+        </div>
+        ${w.link?`<a href="${escapeAttr(w.link)}" target="_blank" rel="noopener" style="font-size:12px;">View listing ↗</a>`:''}
+        ${w.notes?`<div class="coin-notes">${escapeHtml(w.notes)}</div>`:''}
+      </div>
+      <div class="coin-actions">
+        <button class="icon-btn" data-action="got-it" data-id="${w.id}">Got it!</button>
+        <button class="icon-btn" data-action="edit-wish" data-id="${w.id}">Edit</button>
+        <button class="icon-btn" data-action="delete-wish" data-id="${w.id}">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= RENDER: AVERAGES ================= */
+function renderAverages(){
+  const totalQty = collection.length;
+  const totalNet = collection.reduce((s,c)=>s+(parseFloat(c.net)||0),0);
+  const totalMelt = collection.reduce((s,c)=>{
+    const mv = meltValue(c.metal, parseFloat(c.oz));
+    return s + (mv||0);
+  },0);
+  const diff = totalMelt - totalNet;
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-box"><div class="label">Coins owned</div><div class="value">${totalQty}</div></div>
+    <div class="stat-box"><div class="label">Total net spent</div><div class="value">${spot.currency}${num(totalNet)}</div></div>
+    <div class="stat-box"><div class="label">Est. melt value now</div><div class="value">${spot.currency}${num(totalMelt)}</div></div>
+    <div class="stat-box"><div class="label">Vs. melt</div><div class="value" style="color:${diff>=0?'var(--green)':'var(--wine)'}">${diff>=0?'+':''}${spot.currency}${num(diff)}</div></div>
+  `;
+
+  const groups = {};
+  collection.forEach(c=>{
+    const key = c.metal+'|'+(c.title||'Untitled').trim().toLowerCase()+'|'+c.oz;
+    if(!groups[key]) groups[key] = {metal:c.metal, title:c.title||'Untitled', oz:c.oz, items:[]};
+    groups[key].items.push(c);
+  });
+  const rows = Object.values(groups).map(g=>{
+    const n = g.items.length;
+    const avgGross = g.items.reduce((s,c)=>s+(parseFloat(c.gross)||0),0)/n;
+    const avgNet = g.items.reduce((s,c)=>s+(parseFloat(c.net)||0),0)/n;
+    const totNet = g.items.reduce((s,c)=>s+(parseFloat(c.net)||0),0);
+    const prems = g.items.map(c=>{
+      const mv = meltValue(c.metal, parseFloat(c.oz));
+      return mv ? ((c.net/mv)-1)*100 : null;
+    }).filter(v=>v!==null);
+    const avgPrem = prems.length ? (prems.reduce((a,b)=>a+b,0)/prems.length) : null;
+    return `<tr>
+      <td>${g.metal==='gold'?'Au':'Ag'} — ${escapeHtml(g.title)}, ${fractionLabel(g.oz)}</td>
+      <td class="num">${n}</td>
+      <td class="num">${spot.currency}${num(avgGross)}</td>
+      <td class="num">${spot.currency}${num(avgNet)}</td>
+      <td class="num">${spot.currency}${num(totNet)}</td>
+      <td class="num">${avgPrem===null?'—':(avgPrem>=0?'+':'')+avgPrem.toFixed(1)+'%'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('avgTableBody').innerHTML = rows || '<tr><td colspan="6" style="color:var(--ink-soft);">Add some coins to see averages here.</td></tr>';
+}
+
+function num(v){ const n=parseFloat(v); return isNaN(n) ? '0.00' : n.toFixed(2); }
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s){ return escapeHtml(s); }
+
+/* ================= MODALS ================= */
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+
+function fractionOptionsHtml(selected){
+  return FRACTIONS.map(f=>`<option value="${f.value}" ${String(selected)===f.value?'selected':''}>${f.label}</option>`).join('');
+}
+
+function openCoinModal(existing){
+  const isEdit = !!existing;
+  const c = existing || {id:uid(), metal:'silver', oz:'1', title:'', year:'', source:'', gross:'', fees:'', net:'', notes:'', image:'', createdAt:Date.now()};
+  const customVisible = !FRACTIONS.some(f=>f.value===String(c.oz)) || c.oz==='custom';
+
+  document.getElementById('modalRoot').innerHTML = `
+  <div class="modal-overlay" id="coinOverlay">
+    <div class="modal">
+      <h2>${isEdit?'Edit coin':'Add a coin'}</h2>
+      <div class="form-row photo-row">
+        <img class="photo-preview" id="coinPhotoPreview" src="${c.image||''}" style="${c.image?'':'background:var(--paper-deep);'}">
+        <div>
+          <input type="file" accept="image/*" id="coinPhotoInput">
+          <div class="hint">Optional. Stored on your device, resized automatically.</div>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label>Metal</label>
+          <select id="coinMetal">
+            <option value="silver" ${c.metal==='silver'?'selected':''}>Silver</option>
+            <option value="gold" ${c.metal==='gold'?'selected':''}>Gold</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Fractional weight</label>
+          <select id="coinOz">${fractionOptionsHtml(customVisible?'custom':c.oz)}</select>
+        </div>
+      </div>
+      <div class="form-row" id="customOzRow" style="${customVisible?'':'display:none;'}">
+        <label>Custom weight (troy oz)</label>
+        <input type="number" step="0.001" id="coinOzCustom" value="${customVisible?c.oz:''}">
+      </div>
+      <div class="form-row">
+        <label>Country / title (e.g. Britain – Britannia, South Africa – Krugerrand)</label>
+        <input type="text" id="coinTitle" list="countrySuggestions" value="${escapeAttr(c.title)}">
+        <datalist id="countrySuggestions">${COUNTRY_SUGGESTIONS.map(s=>`<option value="${s}">`).join('')}</datalist>
+      </div>
+      <div class="form-row">
+        <label>Year</label>
+        <input type="text" id="coinYear" value="${escapeAttr(c.year)}" placeholder="e.g. 2024">
+      </div>
+      <div class="form-row">
+        <label>Source / dealer</label>
+        <input type="text" id="coinSource" value="${escapeAttr(c.source)}">
+        <div class="chip-row">${sourceChips.map(s=>`<span class="chip" data-fill="coinSource" data-val="${s}">${s}</span>`).join('')}</div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label>Gross price paid (excl. fees/shipping)</label>
+          <input type="number" step="0.01" id="coinGross" value="${c.gross}">
+        </div>
+        <div class="form-row">
+          <label>Fees + shipping</label>
+          <input type="number" step="0.01" id="coinFees" value="${c.fees}">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Net price paid (auto-fills, editable)</label>
+        <input type="number" step="0.01" id="coinNet" value="${c.net}">
+      </div>
+      <div class="form-row">
+        <label>Notes</label>
+        <textarea id="coinNotes">${escapeHtml(c.notes)}</textarea>
+      </div>
+      <div class="modal-actions">
+        ${isEdit?'<button class="btn-danger" id="coinDelete">Delete</button>':''}
+        <button class="btn-ghost" id="coinCancel">Cancel</button>
+        <button class="btn-primary" id="coinSave">Save</button>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('coinOz').addEventListener('change', e=>{
+    document.getElementById('customOzRow').style.display = e.target.value==='custom' ? '' : 'none';
+  });
+  document.querySelectorAll('[data-fill="coinSource"]').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ document.getElementById('coinSource').value = chip.dataset.val; });
+  });
+  let pendingImage = c.image || '';
+  document.getElementById('coinPhotoInput').addEventListener('change', async e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    try{
+      pendingImage = await compressImage(file);
+      document.getElementById('coinPhotoPreview').src = pendingImage;
+    }catch(err){ toast("Couldn't read that image — try another file."); }
+  });
+  const grossInput = document.getElementById('coinGross');
+  const feesInput = document.getElementById('coinFees');
+  const netInput = document.getElementById('coinNet');
+  function autoNet(){
+    const g = parseFloat(grossInput.value)||0;
+    const f = parseFloat(feesInput.value)||0;
+    if(g||f) netInput.value = (g+f).toFixed(2);
+  }
+  grossInput.addEventListener('input', autoNet);
+  feesInput.addEventListener('input', autoNet);
+
+  document.getElementById('coinCancel').addEventListener('click', closeModal);
+  document.getElementById('coinOverlay').addEventListener('click', e=>{ if(e.target.id==='coinOverlay') closeModal(); });
+  if(isEdit){
+    document.getElementById('coinDelete').addEventListener('click', async ()=>{
+      if(confirm('Delete this coin from your collection?')){
+        collection = collection.filter(x=>x.id!==c.id);
+        await storageSet('collection', collection);
+        closeModal(); renderCollection(); renderAverages();
+        toast('Coin deleted.');
+      }
+    });
+  }
+  document.getElementById('coinSave').addEventListener('click', async ()=>{
+    const ozSelect = document.getElementById('coinOz').value;
+    const oz = ozSelect==='custom' ? document.getElementById('coinOzCustom').value : ozSelect;
+    const updated = {
+      id: c.id,
+      metal: document.getElementById('coinMetal').value,
+      oz: oz || '1',
+      title: document.getElementById('coinTitle').value.trim(),
+      year: document.getElementById('coinYear').value.trim(),
+      source: document.getElementById('coinSource').value.trim(),
+      gross: document.getElementById('coinGross').value,
+      fees: document.getElementById('coinFees').value,
+      net: document.getElementById('coinNet').value,
+      notes: document.getElementById('coinNotes').value.trim(),
+      image: pendingImage,
+      createdAt: c.createdAt || Date.now()
+    };
+    const idx = collection.findIndex(x=>x.id===c.id);
+    if(idx>-1) collection[idx]=updated; else collection.push(updated);
+    const okSave = await storageSet('collection', collection);
+    closeModal(); renderCollection(); renderAverages();
+    toast(okSave ? 'Saved.' : "Saved locally, but couldn't sync — try Export as a backup.");
+  });
+}
+
+function openWishModal(existing){
+  const isEdit = !!existing;
+  const w = existing || {id:uid(), metal:'silver', oz:'1', title:'', year:'', source:'', target:'', link:'', notes:'', image:'', createdAt:Date.now()};
+  const customVisible = !FRACTIONS.some(f=>f.value===String(w.oz)) || w.oz==='custom';
+
+  document.getElementById('modalRoot').innerHTML = `
+  <div class="modal-overlay" id="wishOverlay">
+    <div class="modal">
+      <h2>${isEdit?'Edit wishlist item':'Add to wishlist'}</h2>
+      <div class="form-row photo-row">
+        <img class="photo-preview" id="wishPhotoPreview" src="${w.image||''}" style="${w.image?'':'background:var(--paper-deep);'}">
+        <div>
+          <input type="file" accept="image/*" id="wishPhotoInput">
+          <div class="hint">Optional reference photo.</div>
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label>Metal</label>
+          <select id="wishMetal">
+            <option value="silver" ${w.metal==='silver'?'selected':''}>Silver</option>
+            <option value="gold" ${w.metal==='gold'?'selected':''}>Gold</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Fractional weight</label>
+          <select id="wishOz">${fractionOptionsHtml(customVisible?'custom':w.oz)}</select>
+        </div>
+      </div>
+      <div class="form-row" id="wishCustomOzRow" style="${customVisible?'':'display:none;'}">
+        <label>Custom weight (troy oz)</label>
+        <input type="number" step="0.001" id="wishOzCustom" value="${customVisible?w.oz:''}">
+      </div>
+      <div class="form-row">
+        <label>Country / title</label>
+        <input type="text" id="wishTitle" list="countrySuggestions2" value="${escapeAttr(w.title)}">
+        <datalist id="countrySuggestions2">${COUNTRY_SUGGESTIONS.map(s=>`<option value="${s}">`).join('')}</datalist>
+      </div>
+      <div class="form-row">
+        <label>Year (optional)</label>
+        <input type="text" id="wishYear" value="${escapeAttr(w.year)}">
+      </div>
+      <div class="form-row">
+        <label>Target price / budget</label>
+        <input type="number" step="0.01" id="wishTarget" value="${w.target}">
+      </div>
+      <div class="form-row">
+        <label>Where to get it (optional)</label>
+        <input type="text" id="wishSource" value="${escapeAttr(w.source)}">
+        <div class="chip-row">${sourceChips.map(s=>`<span class="chip" data-fill="wishSource" data-val="${s}">${s}</span>`).join('')}</div>
+      </div>
+      <div class="form-row">
+        <label>Listing link (optional)</label>
+        <input type="url" id="wishLink" value="${escapeAttr(w.link)}" placeholder="https://…">
+      </div>
+      <div class="form-row">
+        <label>Notes</label>
+        <textarea id="wishNotes">${escapeHtml(w.notes)}</textarea>
+      </div>
+      <div class="modal-actions">
+        ${isEdit?'<button class="btn-danger" id="wishDelete">Delete</button>':''}
+        <button class="btn-ghost" id="wishCancel">Cancel</button>
+        <button class="btn-primary" id="wishSave">Save</button>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById('wishOz').addEventListener('change', e=>{
+    document.getElementById('wishCustomOzRow').style.display = e.target.value==='custom' ? '' : 'none';
+  });
+  document.querySelectorAll('[data-fill="wishSource"]').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ document.getElementById('wishSource').value = chip.dataset.val; });
+  });
+  let pendingImage = w.image || '';
+  document.getElementById('wishPhotoInput').addEventListener('change', async e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    try{
+      pendingImage = await compressImage(file);
+      document.getElementById('wishPhotoPreview').src = pendingImage;
+    }catch(err){ toast("Couldn't read that image — try another file."); }
+  });
+  document.getElementById('wishCancel').addEventListener('click', closeModal);
+  document.getElementById('wishOverlay').addEventListener('click', e=>{ if(e.target.id==='wishOverlay') closeModal(); });
+  if(isEdit){
+    document.getElementById('wishDelete').addEventListener('click', async ()=>{
+      if(confirm('Remove this from your wishlist?')){
+        wishlist = wishlist.filter(x=>x.id!==w.id);
+        await storageSet('wishlist', wishlist);
+        closeModal(); renderWishlist();
+        toast('Removed.');
+      }
+    });
+  }
+  document.getElementById('wishSave').addEventListener('click', async ()=>{
+    const ozSelect = document.getElementById('wishOz').value;
+    const oz = ozSelect==='custom' ? document.getElementById('wishOzCustom').value : ozSelect;
+    const updated = {
+      id: w.id,
+      metal: document.getElementById('wishMetal').value,
+      oz: oz || '1',
+      title: document.getElementById('wishTitle').value.trim(),
+      year: document.getElementById('wishYear').value.trim(),
+      target: document.getElementById('wishTarget').value,
+      source: document.getElementById('wishSource').value.trim(),
+      link: document.getElementById('wishLink').value.trim(),
+      notes: document.getElementById('wishNotes').value.trim(),
+      image: pendingImage,
+      createdAt: w.createdAt || Date.now()
+    };
+    const idx = wishlist.findIndex(x=>x.id===w.id);
+    if(idx>-1) wishlist[idx]=updated; else wishlist.push(updated);
+    const okSave = await storageSet('wishlist', wishlist);
+    closeModal(); renderWishlist();
+    toast(okSave ? 'Saved.' : "Saved locally, but couldn't sync — try Export as a backup.");
+  });
+}
+
+/* ================= EVENT WIRING ================= */
+document.getElementById('openAddCoin').addEventListener('click', ()=>openCoinModal(null));
+document.getElementById('openAddWish').addEventListener('click', ()=>openWishModal(null));
+document.getElementById('refreshSpot').addEventListener('click', fetchSpot);
+
+document.getElementById('collectionGrid').addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  if(btn.dataset.action==='edit-coin'){
+    openCoinModal(collection.find(c=>c.id===id));
+  }else if(btn.dataset.action==='delete-coin'){
+    if(confirm('Delete this coin?')){
+      collection = collection.filter(c=>c.id!==id);
+      storageSet('collection', collection).then(()=>{ renderCollection(); renderAverages(); toast('Deleted.'); });
+    }
+  }
+});
+document.getElementById('wishlistGrid').addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const item = wishlist.find(w=>w.id===id);
+  if(btn.dataset.action==='edit-wish'){
+    openWishModal(item);
+  }else if(btn.dataset.action==='delete-wish'){
+    if(confirm('Remove from wishlist?')){
+      wishlist = wishlist.filter(w=>w.id!==id);
+      storageSet('wishlist', wishlist).then(()=>{ renderWishlist(); toast('Removed.'); });
+    }
+  }else if(btn.dataset.action==='got-it'){
+    openCoinModal({
+      id:uid(), metal:item.metal, oz:item.oz, title:item.title, year:item.year,
+      source:item.source, gross:'', fees:'', net:'', notes:item.notes, image:item.image, createdAt:Date.now()
+    });
+  }
+});
+
+document.getElementById('collectionSearch').addEventListener('input', renderCollection);
+document.getElementById('wishlistSearch').addEventListener('input', renderWishlist);
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('settingsToggle').addEventListener('click', ()=>{
+  document.getElementById('settingsPanel').classList.toggle('open');
+});
+document.getElementById('saveSettings').addEventListener('click', async ()=>{
+  spot.currency = document.getElementById('currencySymbol').value;
+  spot.fx = parseFloat(document.getElementById('fxRate').value) || spot.fx;
+  await storageSet('spot-prices', spot);
+  renderTicker(); renderCollection(); renderWishlist(); renderAverages();
+  toast('Settings saved.');
+});
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  const theme = await storageGet('theme', null);
+  const backup = {collection, wishlist, spot, sourceChips, quicklinks, theme, exportedAt:new Date().toISOString()};
+  const blob = new Blob([JSON.stringify(backup,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'coin-ledger-backup.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast('Backup downloaded.');
+});
+document.getElementById('importFile').addEventListener('change', async e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(Array.isArray(data.collection)) collection = data.collection;
+    if(Array.isArray(data.wishlist)) wishlist = data.wishlist;
+    if(data.spot) spot = Object.assign(spot, data.spot);
+    if(Array.isArray(data.sourceChips)) sourceChips = data.sourceChips;
+    if(Array.isArray(data.quicklinks)) quicklinks = data.quicklinks;
+    await storageSet('collection', collection);
+    await storageSet('wishlist', wishlist);
+    await storageSet('spot-prices', spot);
+    await storageSet('sourceChips', sourceChips);
+    await storageSet('quicklinks', quicklinks);
+    if(data.theme){ await storageSet('theme', data.theme); applyTheme(data.theme); setThemeInputs(data.theme); }
+    renderCollection(); renderWishlist(); renderAverages(); renderTicker(); renderSourceManager(); renderQuicklinks(); renderQuicklinksManager();
+    toast('Backup imported.');
+  }catch(err){ toast("Couldn't read that backup file."); }
+});
+
+/* ================= QUICK SOURCES MANAGER ================= */
+function renderSourceManager(){
+  document.getElementById('sourceManagerChips').innerHTML = sourceChips.map(s=>
+    `<span class="chip-removable">${escapeHtml(s)}<span class="chip-remove" data-remove="${escapeAttr(s)}">&times;</span></span>`
+  ).join('');
+  document.querySelectorAll('#sourceManagerChips [data-remove]').forEach(x=>{
+    x.addEventListener('click', async ()=>{
+      sourceChips = sourceChips.filter(s=>s!==x.dataset.remove);
+      await storageSet('sourceChips', sourceChips);
+      renderSourceManager();
+      toast('Removed from quick sources.');
+    });
+  });
+}
+document.getElementById('addSourceBtn').addEventListener('click', async ()=>{
+  const input = document.getElementById('newSourceInput');
+  const val = input.value.trim();
+  if(!val) return;
+  if(sourceChips.some(s=>s.toLowerCase()===val.toLowerCase())){
+    toast('Already in your quick sources.');
+  }else{
+    sourceChips.push(val);
+    await storageSet('sourceChips', sourceChips);
+    renderSourceManager();
+    toast('Added "'+val+'".');
+  }
+  input.value='';
+});
+document.getElementById('newSourceInput').addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ e.preventDefault(); document.getElementById('addSourceBtn').click(); }
+});
+
+/* ================= QUICKLINKS (display + manager) ================= */
+function renderQuicklinks(){
+  document.getElementById('quicklinksContainer').innerHTML = quicklinks.map(q=>`
+    <a class="medal-link" href="${escapeAttr(q.url)}" target="_blank" rel="noopener">
+      <span class="medal-badge"><span>${escapeHtml((q.label||'?').trim().slice(0,1).toUpperCase())}</span></span>
+      <span class="label">${escapeHtml(q.label)}</span>
+    </a>`).join('');
+}
+function renderQuicklinksManager(){
+  document.getElementById('quicklinksManager').innerHTML = quicklinks.map((q,i)=>`
+    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+      <input type="text" class="qlLabel" data-i="${i}" value="${escapeAttr(q.label)}" style="max-width:130px;">
+      <input type="url" class="qlUrl" data-i="${i}" value="${escapeAttr(q.url)}" style="max-width:230px;">
+      <span class="chip-remove" data-removeq="${i}">&times;</span>
+    </div>`).join('') || '<p class="hint">No quicklinks yet — add one below.</p>';
+  document.querySelectorAll('.qlLabel').forEach(inp=>{
+    inp.addEventListener('change', async ()=>{
+      quicklinks[+inp.dataset.i].label = inp.value.trim() || 'Link';
+      await storageSet('quicklinks', quicklinks);
+      renderQuicklinks();
+      toast('Link name updated.');
+    });
+  });
+  document.querySelectorAll('.qlUrl').forEach(inp=>{
+    inp.addEventListener('change', async ()=>{
+      let v = inp.value.trim();
+      if(v && !/^https?:\/\//i.test(v)) v = 'https://'+v;
+      inp.value = v;
+      quicklinks[+inp.dataset.i].url = v;
+      await storageSet('quicklinks', quicklinks);
+      renderQuicklinks();
+      toast('Link updated.');
+    });
+  });
+  document.querySelectorAll('[data-removeq]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      quicklinks.splice(+btn.dataset.removeq, 1);
+      await storageSet('quicklinks', quicklinks);
+      renderQuicklinks(); renderQuicklinksManager();
+      toast('Link removed.');
+    });
+  });
+}
+document.getElementById('addLinkBtn').addEventListener('click', async ()=>{
+  const labelInput = document.getElementById('newLinkLabel');
+  const urlInput = document.getElementById('newLinkUrl');
+  const label = labelInput.value.trim();
+  let url = urlInput.value.trim();
+  if(!label || !url){ toast('Add a name and a link.'); return; }
+  if(!/^https?:\/\//i.test(url)) url = 'https://'+url;
+  quicklinks.push({label, url});
+  await storageSet('quicklinks', quicklinks);
+  renderQuicklinks(); renderQuicklinksManager();
+  labelInput.value=''; urlInput.value='';
+  toast('Link added.');
+});
+
+/* ================= APPEARANCE / THEME ================= */
+const PRESET_THEMES = {
+  parchment: {paper:'#F1E8D2', ink:'#2A2118', brass:'#B3852E', sterling:'#74828F', wine:'#7A3030'},
+  midnight:  {paper:'#1B1A18', ink:'#EDE6D8', brass:'#D9A646', sterling:'#9BA9B4', wine:'#C75C5C'},
+  sterling:  {paper:'#E9EEF1', ink:'#1F2933', brass:'#A9842E', sterling:'#3E6378', wine:'#8C3B3B'}
+};
+function hexToRgb(hex){
+  hex = (hex||'#000000').replace('#','');
+  if(hex.length===3) hex = hex.split('').map(c=>c+c).join('');
+  const n = parseInt(hex,16);
+  return [(n>>16)&255, (n>>8)&255, n&255];
+}
+function rgbToHex(r,g,b){
+  return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+}
+function mixColors(hexA, hexB, t){
+  const a=hexToRgb(hexA), b=hexToRgb(hexB);
+  return rgbToHex(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t);
+}
+function shadeColor(hex, p){
+  const [r,g,b] = hexToRgb(hex);
+  const t = p<0 ? 0 : 255, k = Math.abs(p);
+  return rgbToHex(r+(t-r)*k, g+(t-g)*k, b+(t-b)*k);
+}
+function applyTheme(t){
+  const s = document.documentElement.style;
+  s.setProperty('--paper', t.paper);
+  s.setProperty('--paper-deep', shadeColor(t.paper, -0.08));
+  s.setProperty('--paper-card', shadeColor(t.paper, 0.55));
+  s.setProperty('--ink', t.ink);
+  s.setProperty('--ink-soft', mixColors(t.ink, t.paper, 0.45));
+  s.setProperty('--line', mixColors(t.paper, t.ink, 0.18));
+  s.setProperty('--brass', t.brass);
+  s.setProperty('--brass-deep', shadeColor(t.brass, -0.22));
+  s.setProperty('--sterling', t.sterling);
+  s.setProperty('--sterling-deep', shadeColor(t.sterling, -0.22));
+  s.setProperty('--wine', t.wine);
+}
+function setThemeInputs(t){
+  document.getElementById('themePaper').value = t.paper;
+  document.getElementById('themeInk').value = t.ink;
+  document.getElementById('themeBrass').value = t.brass;
+  document.getElementById('themeSterling').value = t.sterling;
+  document.getElementById('themeWine').value = t.wine;
+}
+async function loadTheme(){
+  const saved = await storageGet('theme', null);
+  if(saved){ applyTheme(saved); setThemeInputs(saved); }
+  else{ setThemeInputs(PRESET_THEMES.parchment); }
+}
+document.querySelectorAll('[data-preset]').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const t = Object.assign({}, PRESET_THEMES[btn.dataset.preset]);
+    applyTheme(t);
+    setThemeInputs(t);
+    await storageSet('theme', t);
+    toast('Theme updated.');
+  });
+});
+['themePaper','themeInk','themeBrass','themeSterling','themeWine'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', async ()=>{
+    const t = {
+      paper: document.getElementById('themePaper').value,
+      ink: document.getElementById('themeInk').value,
+      brass: document.getElementById('themeBrass').value,
+      sterling: document.getElementById('themeSterling').value,
+      wine: document.getElementById('themeWine').value
+    };
+    applyTheme(t);
+    await storageSet('theme', t);
+  });
+});
+document.getElementById('resetTheme').addEventListener('click', async ()=>{
+  ['--paper','--paper-deep','--paper-card','--ink','--ink-soft','--line','--brass','--brass-deep','--sterling','--sterling-deep','--wine']
+    .forEach(p=>document.documentElement.style.removeProperty(p));
+  await storageSet('theme', null);
+  setThemeInputs(PRESET_THEMES.parchment);
+  toast('Back to the default look.');
+});
+
+/* ================= INIT ================= */
+async function init(){
+  collection = await storageGet('collection', []);
+  wishlist = await storageGet('wishlist', []);
+  sourceChips = await storageGet('sourceChips', DEFAULT_SOURCE_CHIPS.slice());
+  quicklinks = await storageGet('quicklinks', DEFAULT_QUICKLINKS.map(x=>Object.assign({},x)));
+  const savedSpot = await storageGet('spot-prices', null);
+  if(savedSpot) spot = Object.assign(spot, savedSpot);
+  document.getElementById('currencySymbol').value = spot.currency;
+  document.getElementById('fxRate').value = spot.fx;
+  await loadTheme();
+  renderTicker();
+  renderCollection();
+  renderWishlist();
+  renderAverages();
+  renderSourceManager();
+  renderQuicklinks();
+  renderQuicklinksManager();
+  fetchSpot();
+  setInterval(fetchSpot, 5*60*1000);
+}
+init();
+</script>
+</body>
+</html>
